@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">تحميل تويتر</string>
+    <string name="need_overlay">فعّل «الظهور فوق التطبيقات» ثم ارجع للتطبيق</string>
+    <string name="bubble_started">الفقاعة تعمل: انسخ رابط تغريدة فيها فيديو وسيبدأ التحميل</string>
+    <string name="bubble_closed">تم إغلاق الفقاعة</string>
+    <string name="notif_title">تحميل فيديوهات تويتر يعمل</string>
+    <string name="notif_text">انسخ رابط التغريدة وسيبدأ التحميل تلقائياً</string>
+    <string name="notif_stop">إيقاف</string>
+    <string name="notif_channel">الفقاعة العائمة</string>
+    <string name="no_link">لا يوجد رابط تويتر في الحافظة</string>
+    <string name="searching">جارٍ البحث عن الفيديو…</string>
+    <string name="no_video">لا يوجد فيديو في هذه التغريدة</string>
+    <string name="started">بدأ التحميل – سيُحفظ في Movies/TwitterDL</string>
+    <string name="error">تعذّر التحميل</string>
+</resources>
