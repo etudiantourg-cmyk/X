@@ -11,6 +11,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
@@ -20,6 +22,7 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.Toast
+import android.widget.TextView
 import kotlin.math.abs
 
 /**
@@ -27,6 +30,7 @@ import kotlin.math.abs
  *  - انسخ رابط تغريدة  -> يبدأ التحميل تلقائياً
  *  - اضغط الفقاعة      -> تحميل من الحافظة الآن
  *  - اسحبها            -> تتنقل وتلتصق بحافة الشاشة
+ *  - اسحبها إلى أسفل الشاشة -> تظهر سلة، وأسقطها عليها لإزالة الفقاعة
  *  - ضغطة مطوّلة       -> إغلاق الفقاعة
  */
 class BubbleService : Service() {
@@ -34,6 +38,7 @@ class BubbleService : Service() {
     private lateinit var wm: WindowManager
     private lateinit var cm: ClipboardManager
     private var bubble: ImageView? = null
+    private var trashTarget: TextView? = null
     private lateinit var params: WindowManager.LayoutParams
 
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { onClipChanged() }
@@ -61,6 +66,7 @@ class BubbleService : Service() {
         try { cm.removePrimaryClipChangedListener(clipListener) } catch (_: Exception) {}
         bubble?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         bubble = null
+        hideTrashTarget()
         super.onDestroy()
     }
 
@@ -153,11 +159,16 @@ class BubbleService : Service() {
                         params.x = startX + dx
                         params.y = startY + dy
                         try { wm.updateViewLayout(v, params) } catch (_: Exception) {}
+                        showTrashTarget()
                     }
                 }
                 MotionEvent.ACTION_UP -> {
                     when {
-                        moved -> snapToEdge(v)
+                        moved -> {
+                            val droppedInTrash = e.rawY >= resources.displayMetrics.heightPixels - dp(120)
+                            hideTrashTarget()
+                            if (droppedInTrash) dismissBubble() else snapToEdge(v)
+                        }
                         e.eventTime - downTime > 700 -> {
                             Toast.makeText(this@BubbleService, R.string.bubble_closed, Toast.LENGTH_SHORT).show()
                             stopSelf()
@@ -182,6 +193,55 @@ class BubbleService : Service() {
                 start()
             }
         }
+    }
+
+    /** إظهار هدف إزالة واضح أسفل الشاشة أثناء سحب الفقاعة. */
+    private fun showTrashTarget() {
+        if (trashTarget != null) return
+        val target = TextView(this).apply {
+            text = "🗑  إزالة"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            background = GradientDrawable().apply {
+                setColor(0xEE30343B.toInt())
+                cornerRadius = dp(28).toFloat()
+                setStroke(dp(1), 0xFFAAAAAA.toInt())
+            }
+            elevation = dp(12).toFloat()
+        }
+        val p = WindowManager.LayoutParams(
+            dp(132), dp(56),
+            if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            y = dp(28)
+        }
+        try {
+            wm.addView(target, p)
+            trashTarget = target
+        } catch (_: Exception) {
+            trashTarget = null
+        }
+    }
+
+    private fun hideTrashTarget() {
+        trashTarget?.let { try { wm.removeView(it) } catch (_: Exception) {} }
+        trashTarget = null
+    }
+
+    /** إزالة الفقاعة وإيقاف خدمة المراقبة كما يحدث عند إسقاط فقاعة ماسنجر في سلة الإزالة. */
+    private fun dismissBubble() {
+        bubble?.let { try { wm.removeView(it) } catch (_: Exception) {} }
+        bubble = null
+        Toast.makeText(this, "تمت إزالة الأيقونة العائمة", Toast.LENGTH_SHORT).show()
+        stopSelf()
     }
 
     // ---------------------------------------------------------------- الإشعار
