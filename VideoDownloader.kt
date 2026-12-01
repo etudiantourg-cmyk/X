@@ -140,7 +140,7 @@ object VideoDownloader {
     private fun fetchFacebookVideoUrls(pageUrl: String): List<String> {
         val html = httpGet(pageUrl, referer = "https://www.facebook.com/")
         val patterns = listOf(
-            Regex(""""(?:playable_url_quality_hd|playable_url|browser_native_hd_url|browser_native_sd_url|hd_src|sd_src)"\\s*:\\s*"((?:\\\\.|[^"\\\\])+)"""", RegexOption.IGNORE_CASE),
+            Regex(""""(?:playable_url_quality_hd|playable_url|browser_native_hd_url|browser_native_sd_url|hd_src|sd_src)"\s*:\s*"((?:\\.|[^"\\])+)"""", RegexOption.IGNORE_CASE),
             Regex("""<meta[^>]+property=["']og:video(?::url)?["'][^>]+content=["']([^"']+)["']""", RegexOption.IGNORE_CASE),
             Regex("""<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video(?::url)?["']""", RegexOption.IGNORE_CASE)
         )
